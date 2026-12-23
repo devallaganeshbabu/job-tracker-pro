@@ -1,0 +1,16 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: job-tracker, labels: {app: job-tracker}}
+spec:
+  replicas: 2
+  selector: {matchLabels: {app: job-tracker}}
+  template:
+    metadata: {labels: {app: job-tracker}}
+    spec:
+      containers:
+      - name: app
+        image: ghcr.io/devallaganeshbabu/job-tracker-pro:latest
+        ports: [{containerPort: 4000}]
+        envFrom: [{configMapRef: {name: job-tracker-config}}, {secretRef: {name: job-tracker-secret}}]
+        readinessProbe: {httpGet: {path: /api/health, port: 4000}, initialDelaySeconds: 3}
+        resources: {requests: {cpu: 50m, memory: 64Mi}, limits: {cpu: 250m, memory: 256Mi}}
