@@ -1,0 +1,11 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Job Tracker Pro</title><style>body{font-family:system-ui;background:#0b0b10;color:#f5f5f5;max-width:900px;margin:40px auto;padding:0 20px}input,button,select{padding:10px;border-radius:8px;border:1px solid #333;background:#17171f;color:#fff}button{background:#e11d48;border:0;cursor:pointer}.card{background:#17171f;border:1px solid #2a2a35;border-radius:14px;padding:16px;margin:12px 0}</style></head><body>
+<h1>Job Tracker Pro</h1><p>Track applications, interviews and offers. Demo login: user@demo.ie / password123 (USER), admin@demo.ie (ADMIN), viewer@demo.ie (VIEWER, read-only).</p>
+<form id="login"><input id="email" value="user@demo.ie"><input id="pw" type="password" value="password123"><button>Login</button></form>
+<form id="add" style="margin-top:16px;display:none"><input id="company" placeholder="Company" required><input id="title" placeholder="Job title" required><button>Add job</button></form>
+<div id="stats"></div><div id="jobs"></div>
+<script>
+let token="";
+async function load(){const r=await fetch("/api/jobs",{headers:{Authorization:"Bearer "+token}});const jobs=await r.json();document.getElementById("jobs").innerHTML=jobs.map(j=>`<div class="card"><b>${j.title}</b> — ${j.company}<br>${j.location} · ${j.status}${j.salary?" · €"+j.salary:""}</div>`).join("")}
+document.getElementById("login").onsubmit=async e=>{e.preventDefault();const r=await fetch("/api/auth/login",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({email:email.value,password:pw.value})});const d=await r.json();if(!r.ok)return alert(d.error);token=d.token;add.style.display="block";load()};
+document.getElementById("add").onsubmit=async e=>{e.preventDefault();await fetch("/api/jobs",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify({company:company.value,title:title.value})});load()};
+</script></body></html>
