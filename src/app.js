@@ -1,0 +1,12 @@
+const express=require("express");const path=require("path");
+const {login}=require("./auth");const {requireAuth,requireRole}=require("./middleware/auth");
+const store=require("./store");
+const app=express();app.use(express.json());app.use(express.static(path.join(__dirname,"../public")));
+app.get("/api/health",(req,res)=>res.json({status:"ok",service:"job-tracker-pro"}));
+app.post("/api/auth/login",(req,res)=>{const r=login(req.body.email||"",req.body.password||"");return r?res.json(r):res.status(401).json({error:"invalid credentials"})});
+app.get("/api/jobs",requireAuth,(req,res)=>res.json(req.user.role==="ADMIN"?store.get():store.get().filter(j=>j.ownerId===req.user.sub)));
+app.get("/api/jobs/stats",requireAuth,(req,res)=>res.json(store.stats(store.get())));
+app.post("/api/jobs",requireAuth,requireRole("ADMIN","USER"),(req,res)=>{const{company,title}=req.body;if(!company||!title)return res.status(400).json({error:"company and title required"});const job={id:"j"+Date.now(),location:"Ireland",status:"SAVED",salary:null,...req.body,ownerId:req.user.sub};store.get().push(job);res.status(201).json(job)});
+app.patch("/api/jobs/:id",requireAuth,requireRole("ADMIN","USER"),(req,res)=>{const j=store.get().find(x=>x.id===req.params.id);if(!j)return res.status(404).json({error:"not found"});if(req.body.status&&!store.STATUSES.includes(req.body.status))return res.status(400).json({error:"invalid status"});Object.assign(j,req.body);res.json(j)});
+app.delete("/api/jobs/:id",requireAuth,requireRole("ADMIN"),(req,res)=>{store.set(store.get().filter(x=>x.id!==req.params.id));res.status(204).end()});
+module.exports=app;
